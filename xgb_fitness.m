@@ -1,11 +1,11 @@
 function fitness=xgb_fitness(var)
-% MMOFS 基础版本：不使用预筛选，直接使用全部特征
+% MMOFS baseline: evaluate all candidate features without preselection.
 
-% 读取数据
-raw_data = readmatrix('王河山建模x.xlsx', 'Range', 'B2');  % 从B2开始，跳过表头
-data = raw_data;  % 已经是纯数据，无需再排除序号列
+% Read predictor data.
+raw_data = readmatrix('Raw_Data_X.xlsx', 'Range', 'B2');  % Read numeric predictor cells starting at B2, omitting identifiers and headers.
+data = raw_data;  % Data already contain only predictor values.
 
-% 处理缺失值 (NaN) - 使用均值填充
+% Impute missing predictor values using column means.
 for i = 1:size(data, 2)
     col = data(:, i);
     nan_mask = isnan(col);
@@ -15,23 +15,23 @@ for i = 1:size(data, 2)
     end
 end
 
-% ===== 不加载预筛选特征，直接使用全部特征 =====
-% 用 var 向量从全部特征中选择
+% Select features from the complete predictor matrix.
+% Use binary vector var to select a feature subset.
 X = data(:, var==1);
 
-% 读取标签
-raw_Y = readmatrix('王河山建模y.xlsx', 'Range', 'B2');  % 从B2开始，跳过表头
+% Read labels.
+raw_Y = readmatrix('Raw_Data_Y.xlsx', 'Range', 'B2');  % Read numeric outcomes from B2, excluding the header.
 Y = raw_Y(:, 1);
 
-% ===== 加载固定的分层5折交叉验证划分 =====
+% Load the fixed stratified five-fold partition object.
 load('cv_partition.mat', 'cv');
 
-% ===== 使用5折交叉验证=====
+% Perform five-fold cross-validation.
 num_folds = 5;
 fold_errors = zeros(num_folds, 1);
 
 for k = 1:num_folds
-    % 获取当前折的训练和测试索引
+    % Obtain training and test indices for this fold.
     train_idx = training(cv, k);
     test_idx = test(cv, k);
     
@@ -42,10 +42,10 @@ for k = 1:num_folds
     
     N = sum(test_idx);
     
-    % 训练 LogitBoost 模型 (Gradient Boosting)
-    numTrees = 60;           % 树的数量
-    maxDepth = 4;            % 树的最大深度
-    learningRate = 0.1;      % 学习率
+    % Train the LogitBoost classifier (gradient boosting).
+    numTrees = 60;  % Number of boosting iterations.
+    maxDepth = 4;  % Target maximum tree depth, expressed through MaxNumSplits.
+    learningRate = 0.1;  % Boosting learning rate.
     
     t_template = templateTree('MaxNumSplits', 2^maxDepth - 1, 'MinLeafSize', 1);
     
@@ -55,18 +55,18 @@ for k = 1:num_folds
         'Learners', t_template, ...
         'LearnRate', learningRate);
     
-    % 预测
+    % Generate predictions.
     t_sim = predict(net, p_test);
     
-    % 计算准确率
+    % Calculate classification accuracy.
     accuracy = sum(t_sim(:) == t_test(:)) / N * 100;
     fold_errors(k) = 100 - accuracy;
 end
 
-% 计算5折的平均错误率（更稳定的估计）
+% Calculate mean error across five folds.
 avg_error = mean(fold_errors);
 
-% 最终适应度 = 平均错误率
+% Use mean classification error as the first fitness objective.
 fitness_val = avg_error;
 
 sum_of_f = sum(var);

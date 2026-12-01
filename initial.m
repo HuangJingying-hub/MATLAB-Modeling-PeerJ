@@ -1,18 +1,18 @@
 function pos = initial(Particle_Number, n_var)
-% 初始化种群
-% 生成 Particle_Number 个随机的二进制特征向量
-% 每个向量至少有一个特征被选中
+% Initialize the particle population.
+% Generate random binary feature-selection vectors for each particle.
+% Each particle selects at least one feature.
 
 pos = zeros(Particle_Number, n_var);
 
 for i = 1:Particle_Number
-    % 随机决定选择多少个特征 (1 到 n_var)
+    % Randomly choose the number of selected features (1 to n_var).
     num_features = randi([1, n_var]);
     
-    % 随机选择哪些特征
+    % Randomly select the feature indices.
     selected = randperm(n_var, num_features);
     
-    % 创建全零向量并设置选中的特征为1
+    % Create a binary selection vector and mark selected features with 1.
     pos(i, selected) = 1;
 end
 

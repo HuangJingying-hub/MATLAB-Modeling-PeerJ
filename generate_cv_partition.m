@@ -1,47 +1,47 @@
 function generate_cv_partition()
-%% 生成固定的分层5折交叉验证划分
-% 被 newmain.m 调用，生成 cv_partition.mat
-% 之后所有特征评估都使用同一套划分，确保公平比较
+%% Generate fixed stratified five-fold cross-validation partitions.
+% Called by newmain.m; saves cv_partition.mat.
+% Reuse identical folds for all feature subset evaluations.
 
-%% 读取标签数据
-fprintf('读取标签数据...\n');
-raw_Y = readmatrix('王河山建模y.xlsx', 'Range', 'B2');  % 跳过表头，从B2开始
-Y = raw_Y(:, 1);  % 取第一列
+%% Load the outcome labels.
+fprintf('Loading outcome labels...\n');
+raw_Y = readmatrix('Raw_Data_Y.xlsx', 'Range', 'B2');  % Read the numeric values starting from B2, omitting the header.
+Y = raw_Y(:, 1);  % Use the outcome column.
 
-% 移除可能的NaN
+% Remove possible NaN labels.
 valid_idx = ~isnan(Y);
 Y = Y(valid_idx);
 
 n_samples = length(Y);
-fprintf('有效样本数: %d\n', n_samples);
+fprintf('Valid sample size: %d\n', n_samples);
 
-%% 检查类别分布
+%% Check class distribution.
 unique_labels = unique(Y);
-fprintf('\n类别分布:\n');
+fprintf('\nClass distribution:\n');
 for i = 1:length(unique_labels)
     count = sum(Y == unique_labels(i));
-    fprintf('  类别 %g: %d 个 (%.1f%%)\n', unique_labels(i), count, count/n_samples*100);
+    fprintf('  Class %g: %d observations (%.1f%%)\n', unique_labels(i), count, count/n_samples*100);
 end
 
-%% 生成分层5折划分
-fprintf('\n生成分层5折交叉验证划分...\n');
-rng(42);  % 固定随机种子，确保可复现
+%% Generate stratified five-fold partitions.
+fprintf('\nGenerating fixed stratified five-fold partitions...\n');
+rng(42);  % Set the random seed to 42 for reproducible folds.
 cv = cvpartition(Y, 'KFold', 5, 'Stratify', true);
-rng('shuffle');  % 恢复随机性，让PSO每次运行结果不同
+rng('shuffle');  % Restore a shuffled seed so PSO trajectories may vary across runs.
 
-%% 验证每折的类别分布
-fprintf('\n验证每折的分布:\n');
+%% Check class balance in each fold.
+fprintf('\nChecking per-fold class distribution:\n');
 for k = 1:5
     test_idx = test(cv, k);
     Y_test = Y(test_idx);
     n_test = sum(test_idx);
     n_class1 = sum(Y_test == 1);
     n_class2 = sum(Y_test == 2);
-    fprintf('  折%d: %d个样本 (类1: %d=%.1f%%, 类2: %d=%.1f%%)\n', ...
+    fprintf('  Fold %d: %d samples (class 1: %d=%.1f%%, class 2: %d=%.1f%%)\n', ...
         k, n_test, n_class1, n_class1/n_test*100, n_class2, n_class2/n_test*100);
 end
 
-%% 保存
+%% Save the partition object.
 save('cv_partition.mat', 'cv', 'valid_idx');
-fprintf('\n✓ 已保存到 cv_partition.mat\n');
+fprintf('\nSaved cv_partition.mat\n');
 end

@@ -1,4 +1,4 @@
-﻿function is_nd = is_non_dominated(candidate, population, n_var, n_obj)
+function is_nd = is_non_dominated(candidate, population, n_var, n_obj)
     candidate_obj = candidate(n_var+1:n_var+n_obj);
     is_nd = true;
     for i = 1:size(population, 1)
